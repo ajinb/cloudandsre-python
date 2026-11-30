@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+- `retry` works on `async def` functions. It awaits them and backs off with `asyncio.sleep`,
+  so the event loop keeps running.
+- `retry(deadline=...)` bounds the whole call, retries and sleeps included. A retry whose
+  backoff would end past the deadline isn't attempted. The README already promised a
+  per-call deadline; now it exists.
+- `AsyncTokenBucket`: a token bucket for asyncio code, with FIFO waiters and a `timeout`.
+
 ### Fixed
 - **Half-open let every caller through.** Both breakers document "one trial call after the
   cool-down", but once a breaker moved to half-open, every concurrent call passed straight
