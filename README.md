@@ -67,7 +67,7 @@ with `asyncio.sleep`; `deadline` bounds the whole call, retries included:
 ```python
 from cloudandsre import AsyncCircuitBreaker, AsyncTokenBucket, retry
 
-bucket = AsyncTokenBucket(rate=5, capacity=10)   # 5 calls/s, bursts of 10
+bucket = AsyncTokenBucket(rate=5, capacity=10)  # 5 calls/s, bursts of 10
 breaker = AsyncCircuitBreaker(failure_threshold=5, reset_after_seconds=30)
 
 
