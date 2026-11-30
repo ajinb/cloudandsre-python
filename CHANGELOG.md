@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Half-open let every caller through.** Both breakers document "one trial call after the
+  cool-down", but once a breaker moved to half-open, every concurrent call passed straight
+  through. A recovering dependency took the full load at once. Only one trial now runs at a
+  time, and other callers get `CircuitOpenError` until it settles.
+- The trial slot is released on every exit path, including `asyncio.CancelledError` and
+  exceptions outside `expected_exception`, so the breaker can't get stuck half-open.
+- `retry` capped the delay *before* applying jitter, so a sleep could reach
+  `max_delay × (1 + jitter)`. It's now capped after. `jitter` must be in `[0, 1)`.
+- `TokenBucket.acquire(n)` with `n <= 0` is rejected. A negative `n` used to add tokens past
+  capacity.
+- `cost_for_message` treats a missing `usage` as zero tokens instead of raising
+  `AttributeError`.
+
 ## 0.2.0 — 2026-11
 
 ### Fixed

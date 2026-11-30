@@ -63,6 +63,7 @@ class AsyncCircuitBreaker(Generic[T]):
         self._state: _State = _State.CLOSED
         self._failures: int = 0
         self._opened_at: float = 0.0
+        self._trial_in_flight = False
         self._lock = asyncio.Lock()
 
     @property
@@ -81,7 +82,7 @@ class AsyncCircuitBreaker(Generic[T]):
         return (time.monotonic() - self._opened_at) < self.reset_after_seconds
 
     async def call(self, fn: Callable[[], Awaitable[T]]) -> T:
-        await self._before_call()
+        is_trial = await self._before_call()
         try:
             result = await fn()
         except self.ignore_exceptions:
@@ -93,14 +94,29 @@ class AsyncCircuitBreaker(Generic[T]):
         else:
             await self._on_success()
             return result
+        finally:
+            if is_trial:
+                # Also on CancelledError (a BaseException, so never "expected"):
+                # a cancelled trial must not leave the breaker wedged half-open.
+                self._trial_in_flight = False
 
-    async def _before_call(self) -> None:
+    async def _before_call(self) -> bool:
+        """Admit or reject a call. Returns True when this call is the half-open trial.
+
+        Only one trial runs at a time; concurrent callers are rejected until it
+        settles. Previously every call arriving while half-open went through.
+        """
         async with self._lock:
             if self._state is _State.OPEN:
-                if time.monotonic() - self._opened_at >= self.reset_after_seconds:
-                    self._state = _State.HALF_OPEN
-                else:
+                if time.monotonic() - self._opened_at < self.reset_after_seconds:
                     raise CircuitOpenError("circuit breaker is open")
+                self._state = _State.HALF_OPEN
+            if self._state is _State.HALF_OPEN:
+                if self._trial_in_flight:
+                    raise CircuitOpenError("circuit breaker is half-open; trial call in flight")
+                self._trial_in_flight = True
+                return True
+            return False
 
     async def _on_success(self) -> None:
         async with self._lock:

@@ -48,6 +48,7 @@ class CircuitBreaker:
         self._state: _State = _State.CLOSED
         self._failures: int = 0
         self._opened_at: float = 0.0
+        self._trial_in_flight = False
         self._lock = threading.Lock()
 
     @property
@@ -57,7 +58,7 @@ class CircuitBreaker:
     def __call__(self, fn: Callable[..., T]) -> Callable[..., T]:
         @functools.wraps(fn)
         def wrapper(*args: object, **kwargs: object) -> T:
-            self._before_call()
+            is_trial = self._before_call()
             try:
                 result = fn(*args, **kwargs)
             except self.expected_exception:
@@ -66,16 +67,38 @@ class CircuitBreaker:
             else:
                 self._on_success()
                 return result
+            finally:
+                if is_trial:
+                    self._end_trial()
 
         return wrapper
 
-    def _before_call(self) -> None:
+    def _before_call(self) -> bool:
+        """Admit or reject a call. Returns True when this call is the half-open trial.
+
+        Only one trial runs at a time. Previously every call arriving while the
+        breaker was half-open went through, so a recovering dependency took the
+        full concurrent load at once — the thundering herd the breaker exists
+        to prevent.
+        """
         with self._lock:
             if self._state is _State.OPEN:
-                if time.monotonic() - self._opened_at >= self.reset_after_seconds:
-                    self._state = _State.HALF_OPEN
-                else:
+                if time.monotonic() - self._opened_at < self.reset_after_seconds:
                     raise CircuitOpenError("circuit breaker is open")
+                self._state = _State.HALF_OPEN
+            if self._state is _State.HALF_OPEN:
+                if self._trial_in_flight:
+                    raise CircuitOpenError("circuit breaker is half-open; trial call in flight")
+                self._trial_in_flight = True
+                return True
+            return False
+
+    def _end_trial(self) -> None:
+        # Runs on every exit path, including exceptions outside
+        # `expected_exception`, so an odd failure cannot wedge the breaker with a
+        # trial that never finishes.
+        with self._lock:
+            self._trial_in_flight = False
 
     def _on_success(self) -> None:
         with self._lock:
