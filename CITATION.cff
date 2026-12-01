@@ -10,8 +10,8 @@ repository-code: "https://github.com/ajinb/cloudandsre-python"
 url: "https://cloudandsre.com"
 abstract: "Shared Python utilities for AI-native cloud and SRE tools \u2014 retry/throttle/circuit-breaker decorators, prompt-cache helper, token-cost meter. Used by alert-explainer, incident-scribe, and the rest of the cloudandsre.com toolkit."
 license: Apache-2.0
-version: "0.2.0"
-date-released: "2026-11-02"
+version: "0.3.0"
+date-released: "2026-11-30"
 keywords:
   - sre
   - llm

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-11
 
 ### Added
 - `retry` works on `async def` functions. It awaits them and backs off with `asyncio.sleep`,
