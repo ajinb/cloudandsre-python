@@ -159,13 +159,15 @@ def cost_for_message(
     ``cache_ttl`` selects the cache-write multiplier ("5m" or "1h") and only
     matters when the response actually created cache entries.
     """
-    tokens_in = int(message.usage.input_tokens)
-    tokens_out = int(message.usage.output_tokens)
-    # Not every SDK version or mock exposes the cache fields; absent means zero.
-    cache_read = int(getattr(message.usage, "cache_read_input_tokens", 0) or 0)
-    cache_write = int(getattr(message.usage, "cache_creation_input_tokens", 0) or 0)
+    usage = getattr(message, "usage", None)
+    # Not every SDK version or mock exposes every field; absent means zero. A
+    # response without `usage` used to raise AttributeError mid-accounting.
+    tokens_in = int(getattr(usage, "input_tokens", 0) or 0)
+    tokens_out = int(getattr(usage, "output_tokens", 0) or 0)
+    cache_read = int(getattr(usage, "cache_read_input_tokens", 0) or 0)
+    cache_write = int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
 
-    price = model_price(message.model).for_prompt(tokens_in + cache_read + cache_write)
+    price = model_price(message.model or "").for_prompt(tokens_in + cache_read + cache_write)
     usd = (
         tokens_in * price.input_per_m
         + cache_read * price.cache_read_per_m

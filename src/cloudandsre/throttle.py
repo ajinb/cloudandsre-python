@@ -26,6 +26,9 @@ class TokenBucket:
 
     def acquire(self, n: float = 1.0, timeout: float | None = None) -> bool:
         """Acquire `n` tokens. Returns True on success, False on timeout."""
+        if n <= 0:
+            # A negative n would *add* tokens past capacity.
+            raise ValueError("requested tokens must be > 0")
         if n > self.capacity:
             raise ValueError("requested tokens exceed bucket capacity")
         deadline = None if timeout is None else time.monotonic() + timeout

@@ -25,6 +25,8 @@ def retry(
     """
     if max_attempts < 1:
         raise ValueError("max_attempts must be >= 1")
+    if not 0 <= jitter < 1:
+        raise ValueError("jitter must be in [0, 1)")
 
     def decorator(fn: Callable[..., T]) -> Callable[..., T]:
         @functools.wraps(fn)
@@ -37,10 +39,13 @@ def retry(
                     last_exc = exc
                     if attempt == max_attempts:
                         break
-                    delay = min(base_delay * (2 ** (attempt - 1)), max_delay)
+                    delay = base_delay * (2 ** (attempt - 1))
                     delay *= 1 + random.uniform(-jitter, jitter)
-                    time.sleep(max(0.0, delay))
-            assert last_exc is not None
+                    # Cap after jitter: capping first let a delay reach
+                    # max_delay * (1 + jitter), past the documented ceiling.
+                    time.sleep(min(max(0.0, delay), max_delay))
+            if last_exc is None:  # pragma: no cover - loop always sets it
+                raise RuntimeError("retry exhausted without an exception")
             raise last_exc
 
         return wrapper
