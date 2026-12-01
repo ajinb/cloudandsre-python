@@ -31,7 +31,7 @@ pip install git+https://github.com/ajinb/cloudandsre-python.git
 Or as a dependency:
 
 ```toml
-dependencies = ["cloudandsre @ git+https://github.com/ajinb/cloudandsre-python.git@v0.2.0"]
+dependencies = ["cloudandsre @ git+https://github.com/ajinb/cloudandsre-python.git@v0.3.0"]
 ```
 
 Pin a tag, not `@main`: a branch reference means every push changes what your build installs.
