@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 — 2026-11
 
 ### Fixed
 - **Half-open let every caller through.** Both breakers document "one trial call after the
