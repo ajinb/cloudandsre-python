@@ -10,6 +10,8 @@
   per-call deadline; now it exists.
 - `AsyncTokenBucket`: a token bucket for asyncio code, with FIFO waiters and a `timeout`.
 
+## 0.2.1 — 2026-11
+
 ### Fixed
 - **Half-open let every caller through.** Both breakers document "one trial call after the
   cool-down", but once a breaker moved to half-open, every concurrent call passed straight
