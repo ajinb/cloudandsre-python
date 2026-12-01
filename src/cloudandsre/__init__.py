@@ -8,10 +8,11 @@ from cloudandsre.cost import cost_for_message, model_price
 from cloudandsre.genai import genai_attributes, genai_span_name
 from cloudandsre.prompt_cache import cached_system_block
 from cloudandsre.retry import retry
-from cloudandsre.throttle import TokenBucket
+from cloudandsre.throttle import AsyncTokenBucket, TokenBucket
 
 __all__ = [
     "AsyncCircuitBreaker",
+    "AsyncTokenBucket",
     "CircuitBreaker",
     "CircuitOpenError",
     "TokenBucket",
